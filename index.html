@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ponto de Equilíbrio</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Arial,Helvetica,sans-serif;background:#f3f7fc;color:#222;line-height:1.5;padding-bottom:80px}
+header{background:linear-gradient(135deg,#0b57d0,#3d8bfd);color:white;text-align:center;padding:22px}
+header h1{font-size:28px;margin-bottom:6px}
+header h2{font-size:22px;font-weight:normal}
+.container{width:95%;max-width:1050px;margin:22px auto}
+.scoreboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
+.score-card{background:white;border-radius:14px;padding:16px;text-align:center;box-shadow:0 3px 8px rgba(0,0,0,.08)}
+.score-card span{font-size:28px;font-weight:bold}
+.question-card{background:#dff1ff;border-radius:16px;padding:20px;box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.question-title{font-size:22px;font-weight:bold;color:#004080;margin-bottom:10px}
+.question-text{font-size:18px;white-space:pre-line;margin-bottom:15px}
+.options{display:grid;gap:10px;margin-top:15px}
+.option{background:#e4ffe8;border:2px solid #9ee7aa;border-radius:12px;padding:13px;font-size:17px;cursor:pointer;transition:.3s}
+.option:hover{background:#c9ffd2;transform:scale(1.01)}
+.option.correct{background:#c8ffd2!important;border-color:#2e7d32;font-weight:bold}
+.option.wrong{background:#ffe0e0!important;border-color:#d32f2f;font-weight:bold}
+.result{margin-top:15px;padding:16px;border-radius:12px;font-size:18px;display:none}
+.result.correct{background:#c8ffd2;border-left:7px solid #2e7d32}
+.result.wrong{background:#ffe0e0;border-left:7px solid #d32f2f}
+.solution{margin-top:15px;background:#fff3cd;border-left:7px solid #f0ad00;border-radius:12px;padding:16px;display:none;font-size:17px}
+.navigation{display:flex;justify-content:center;gap:12px;margin:25px 0;flex-wrap:wrap}
+.nav-btn,.print-btn{padding:14px 22px;border:none;border-radius:12px;background:#0b57d0;color:white;font-size:17px;cursor:pointer}
+.print-btn{display:block;margin:15px auto;background:#00a651;font-size:19px;width:280px}
+.print-student{background:#0b57d0}
+.print-teacher{background:#00a651}
+.grid{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.grid-btn{width:48px;height:48px;border:none;border-radius:12px;font-size:18px;font-weight:bold;cursor:pointer;background:#d9d9d9}
+.grid-btn.current{background:#2196f3;color:white}
+.grid-btn.correctGrid{background:#4caf50;color:white}
+.grid-btn.wrongGrid{background:#f44336;color:white}
+footer{position:fixed;bottom:0;left:0;width:100%;background:#0b57d0;color:white;text-align:center;padding:10px;font-size:15px}
+@media(max-width:768px){.question-text{font-size:17px}.option{font-size:16px}header h1{font-size:23px}}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>CURSO DE CONTABILIDADE PROFESSOR MOREIRA</h1>
+<h2>Ponto de Equilíbrio</h2>
+</header>
+
+<div class="container">
+
+<div class="scoreboard">
+<div class="score-card"><h3>✅ Acertos</h3><span id="hits">0</span></div>
+<div class="score-card"><h3>❌ Erros</h3><span id="errors">0</span></div>
+<div class="score-card"><h3>📌 Não Respondidas</h3><span id="notAnswered">10</span></div>
+</div>
+
+<div id="quiz"></div>
+
+<div class="navigation">
+<button class="nav-btn" onclick="previousQuestion()">⬅ Anterior</button>
+<button class="nav-btn" onclick="nextQuestion()">Próxima ➡</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<button class="print-btn print-student" onclick="printStudent()">📘 PDF Sem Resposta</button>
+<button class="print-btn print-teacher" onclick="printTeacher()">📗 PDF Com Resolução</button>
+
+</div>
+
+<footer>Curso de Contabilidade Professor Moreira</footer>
+
+<script>
+const questions = [
+{
+question:`FGV - Bach (CFC)/2025
+
+Loja de teclados:
+
+Preço de venda unitário = R$ 1.000
+Estoque = 400 unidades por R$ 240.000
+
+Gastos fixos:
+Aluguel = R$ 36.000
+Depreciação = R$ 30.000
+Salários = R$ 60.000
+
+O ponto de equilíbrio contábil foi de:`,
+options:["a) 240 unidades","b) 300 unidades","c) 315 unidades","d) 375 unidades"],
+answer:2,
+solution:`Custo variável unitário = 240.000 / 400 = 600
+
+Margem de contribuição unitária = 1.000 - 600 = 400
+
+Gastos fixos = 36.000 + 30.000 + 60.000 = 126.000
+
+PEC = 126.000 / 400 = 315 unidades
+
+Resposta correta: letra C.`
+},
+{
+question:`FGV - STN/2024
+
+Sala para atendimento médico:
+
+Preço da diária = R$ 2.000
+Custo variável = R$ 800
+Custos fixos = R$ 9.000
+
+Funcionamento = 20 dias mensais
+
+A taxa de ocupação no ponto de equilíbrio é:`,
+options:["a) 22,5%","b) 24,5%","c) 25,0%","d) 37,5%","e) 40,0%"],
+answer:3,
+solution:`Margem de contribuição = 2.000 - 800 = 1.200
+
+Ponto de equilíbrio em dias = 9.000 / 1.200 = 7,5 dias
+
+Taxa de ocupação = 7,5 / 20 × 100 = 37,5%
+
+Resposta correta: letra D.`
+},
+{
+question:`FGV - SEFAZ PR/2025
+
+Loja de brincos:
+
+Receita = R$ 400.000
+Quantidade vendida = 500 pares
+Custo variável = R$ 100 por unidade
+
+Despesas:
+Salários = R$ 180.000
+Depreciação = R$ 30.000
+Aluguel = R$ 72.000
+Perda por recuperabilidade = R$ 15.000
+Provisão = R$ 28.000
+
+O ponto de equilíbrio financeiro foi de:`,
+options:["a) 258 pares","b) 360 pares","c) 400 pares","d) 420 pares","e) 465 pares"],
+answer:3,
+solution:`Preço por par = 400.000 / 500 = 800
+
+O custo variável foi informado por unidade individual.
+
+Como cada par possui 2 brincos:
+
+Custo variável por par = 100 × 2 = 200
+
+Margem de contribuição do par:
+
+MC = 800 - 200 = 600
+
+No ponto de equilíbrio financeiro entram apenas gastos desembolsáveis:
+
+Salários = 180.000
+Aluguel = 72.000
+
+Total = 252.000
+
+PEF = 252.000 / 600
+
+PEF = 420 pares
+
+Resposta correta: letra D.`
+},
+{
+question:`FGV - Pref Caraguatatuba/2024
+
+Estúdio de ginástica:
+
+Preço da aula = R$ 200
+Custo variável professor = R$ 80
+
+Custos fixos:
+Aluguel = R$ 5.000
+Salários administrativos = R$ 8.000
+
+O ponto de equilíbrio é:`,
+options:["a) 42 horas","b) 65 horas","c) 67 horas","d) 109 horas","e) 120 horas"],
+answer:3,
+solution:`Margem de contribuição = 200 - 80 = 120
+
+Custos fixos = 5.000 + 8.000 = 13.000
+
+PEC = 13.000 / 120 = 108,33
+
+Arredondando:
+109 horas
+
+Resposta correta: letra D.`
+},
+{
+question:`FGV - STN/2024
+
+Venda de bolas:
+
+Preço = R$ 120
+Custo variável = R$ 70
+
+Fixos:
+Perda recuperabilidade = R$ 80.000
+Amortização = R$ 100.000
+Depreciação = R$ 300.000
+Aluguel = R$ 600.000
+Salários = R$ 800.000
+
+A receita no ponto de equilíbrio financeiro é:`,
+options:["a) R$ 3.360.000","b) R$ 3.552.000","c) R$ 3.792.000","d) R$ 4.512.000","e) R$ 4.800.000"],
+answer:0,
+solution:`Margem de contribuição = 120 - 70 = 50
+
+Índice da margem de contribuição = 50 / 120 = 41,67%
+
+No ponto de equilíbrio financeiro entram apenas gastos desembolsáveis:
+
+Aluguel = 600.000
+Salários = 800.000
+
+Total = 1.400.000
+
+Receita do PEF = 1.400.000 / 0,4167
+
+Receita do PEF = 3.360.000
+
+Resposta correta: letra A.`
+},
+{
+question:`FGV - CFC/2024
+
+Estúdio de pilates:
+
+Preço da aula = R$ 200
+Custo variável = R$ 120
+
+Fixos:
+Secretária = R$ 3.000
+Contador = R$ 6.000
+Aluguel = R$ 5.000
+Depreciação = R$ 400
+
+O ponto de equilíbrio financeiro foi de:`,
+options:["a) 113 aulas","b) 118 aulas","c) 175 aulas","d) 180 aulas"],
+answer:2,
+solution:`Margem de contribuição = 200 - 120 = 80
+
+Depreciação não entra no ponto de equilíbrio financeiro.
+
+Custos fixos financeiros:
+
+3.000 + 6.000 + 5.000 = 14.000
+
+PEF = 14.000 / 80 = 175 aulas
+
+Resposta correta: letra C.`
+},
+{
+question:`FGV - CFC/2024
+
+Relojoaria:
+
+Preço do relógio = R$ 800
+Ponto de equilíbrio = 400 unidades
+
+Receita de maio = R$ 500.000
+
+A margem de segurança foi de:`,
+options:["a) 36%","b) 43,75%","c) 56,25%","d) 64%"],
+answer:0,
+solution:`Receita no ponto de equilíbrio:
+
+400 × 800 = 320.000
+
+Margem de segurança:
+
+500.000 - 320.000 = 180.000
+
+Margem percentual:
+
+180.000 / 500.000 × 100
+
+= 36%
+
+Resposta correta: letra A.`
+},
+{
+question:`FGV - Pref Macaé/2024
+
+Restaurante:
+
+20.000 refeições vendidas
+Receita = R$ 700.000
+Custo variável unitário = R$ 20
+
+Fixos:
+Aluguel = R$ 48.000
+Depreciação equipamentos = R$ 20.000
+Depreciação móveis = R$ 15.000
+Salários cozinha = R$ 120.000
+Salários administrativos = R$ 90.000
+
+O ponto de equilíbrio financeiro foi de:`,
+options:["a) 10.200","b) 12.534","c) 12.900","d) 17.200","e) 19.534"],
+answer:3,
+solution:`Preço médio da refeição = 700.000 / 20.000 = 35
+
+Margem de contribuição = 35 - 20 = 15
+
+No PEF não entram depreciações.
+
+Custos fixos financeiros:
+
+48.000 + 120.000 + 90.000 = 258.000
+
+PEF = 258.000 / 15
+
+PEF = 17.200 refeições
+
+Resposta correta: letra D.`
+},
+{
+question:`FGV - DATAPREV/2024
+
+Cia A:
+Preço da caneta = R$ 20
+Custo variável = R$ 12
+Custos fixos = R$ 50.000
+Despesas fixas = R$ 10.000
+
+Cia B:
+Receita = R$ 60.000
+Venda = 6.000 lapiseiras
+
+As duas possuem o mesmo ponto de equilíbrio contábil.
+
+O custo variável unitário da lapiseira foi de:`,
+options:["a) R$ 4","b) R$ 4,50","c) R$ 5","d) R$ 6","e) R$ 6,50"],
+answer:3,
+solution:`Cia A:
+
+MC = 20 - 12 = 8
+
+PEC = 60.000 / 8 = 7.500 unidades
+
+Cia B possui o mesmo PEC.
+
+Preço unitário da lapiseira:
+
+60.000 / 6.000 = 10
+
+MC da lapiseira:
+
+30.000 / 7.500 = 4
+
+CV = 10 - 4 = 6
+
+Resposta correta: letra D.`
+},
+{
+question:`FGV - AFRE MG/2023
+
+Indústria de canecas:
+
+Receita líquida = R$ 900.000
+Custos variáveis = R$ 360.000
+Custos fixos = R$ 330.000
+Despesas fixas = R$ 120.000
+
+A margem de segurança foi de:`,
+options:["a) 16,67%","b) 20%","c) 36,40%","d) 38,89%","e) 63,64%"],
+answer:0,
+solution:`Margem de contribuição:
+
+900.000 - 360.000 = 540.000
+
+Índice da MC:
+
+540.000 / 900.000 = 60%
+
+Ponto de equilíbrio:
+
+450.000 / 0,60 = 750.000
+
+Margem de segurança:
+
+900.000 - 750.000 = 150.000
+
+Margem percentual:
+
+150.000 / 900.000 × 100
+
+= 16,67%
+
+Resposta correta: letra A.`
+}
+];
+
+let currentQuestion = 0;
+let answers = new Array(questions.length).fill(null);
+
+function renderQuestion(){
+const q = questions[currentQuestion];
+document.getElementById("quiz").innerHTML = `
+<div class="question-card">
+<div class="question-title">Questão ${currentQuestion + 1}</div>
+<div class="question-text">${q.question}</div>
+<div class="options">
+${q.options.map((option,index)=>`
+<div class="option ${getOptionClass(index)}" onclick="selectAnswer(${index})">${option}</div>
+`).join("")}
+</div>
+<div id="result" class="result"></div>
+<div id="solution" class="solution"><b>Resolução:</b><br><br>${q.solution.replace(/\n/g,"<br>")}</div>
+</div>`;
+if(answers[currentQuestion] !== null){showPreviousResult()}
+updateGrid()
+}
+
+function getOptionClass(index){
+const ans = answers[currentQuestion];
+if(ans === null) return "";
+if(index === questions[currentQuestion].answer) return "correct";
+if(index === ans && ans !== questions[currentQuestion].answer) return "wrong";
+return "";
+}
+
+function selectAnswer(index){
+if(answers[currentQuestion] !== null) return;
+answers[currentQuestion] = index;
+showPreviousResult();
+updateScore();
+updateGrid();
+}
+
+function showPreviousResult(){
+const ans = answers[currentQuestion];
+const q = questions[currentQuestion];
+const result = document.getElementById("result");
+const solution = document.getElementById("solution");
+result.style.display = "block";
+solution.style.display = "block";
+if(ans === q.answer){
+result.className = "result correct";
+result.innerHTML = "✅ Correto! Excelente.";
+}else{
+result.className = "result wrong";
+result.innerHTML = `❌ Incorreto. Gabarito correto: <b>${q.options[q.answer]}</b>`;
+}
+renderOptionColors();
+}
+
+function renderOptionColors(){
+document.querySelectorAll(".option").forEach((el,index)=>{
+el.classList.remove("correct","wrong");
+if(index === questions[currentQuestion].answer){el.classList.add("correct")}
+if(answers[currentQuestion] === index && index !== questions[currentQuestion].answer){el.classList.add("wrong")}
+});
+}
+
+function updateScore(){
+let hits=0,errors=0,notAnswered=0;
+answers.forEach((a,index)=>{
+if(a===null)notAnswered++;
+else if(a===questions[index].answer)hits++;
+else errors++;
+});
+document.getElementById("hits").innerText=hits;
+document.getElementById("errors").innerText=errors;
+document.getElementById("notAnswered").innerText=notAnswered;
+}
+
+function nextQuestion(){if(currentQuestion<questions.length-1){currentQuestion++;renderQuestion()}}
+function previousQuestion(){if(currentQuestion>0){currentQuestion--;renderQuestion()}}
+function goToQuestion(index){currentQuestion=index;renderQuestion()}
+
+function updateGrid(){
+const grid=document.getElementById("grid");
+grid.innerHTML="";
+questions.forEach((q,index)=>{
+let className="grid-btn";
+if(index===currentQuestion){className+=" current"}
+else if(answers[index]!==null){className+=answers[index]===q.answer?" correctGrid":" wrongGrid"}
+grid.innerHTML+=`<button class="${className}" onclick="goToQuestion(${index})">${index+1}</button>`;
+});
+}
+
+function basePrint(title, withAnswers){
+let win=window.open("","_blank");
+let html=`
+<html>
+<head>
+<title>${title}</title>
+<style>
+body{font-family:Arial,Helvetica,sans-serif;padding:30px;line-height:1.6}
+h1{text-align:center;color:#0b57d0}
+.question{border:2px solid #ccc;border-radius:15px;padding:20px;margin-bottom:25px;page-break-inside:avoid}
+.title{font-size:22px;font-weight:bold;color:#004080;margin-bottom:12px}
+.option{padding:10px;margin-bottom:8px;border-radius:8px;background:#f1f1f1}
+.correct{background:#c8ffd2;border:2px solid #2e7d32;font-weight:bold}
+.solution{background:#fff3cd;border-left:6px solid #f0ad00;padding:15px;border-radius:10px;margin-top:15px}
+.space{height:90px;border:1px dashed #aaa;margin-top:15px;border-radius:10px}
+</style>
+</head>
+<body>
+<h1>CURSO DE CONTABILIDADE PROFESSOR MOREIRA</h1>
+<h2>${title}</h2>
+`;
+questions.forEach((q,index)=>{
+html+=`
+<div class="question">
+<div class="title">Questão ${index+1}</div>
+<div>${q.question.replace(/\n/g,"<br>")}</div><br>
+`;
+q.options.forEach((op,i)=>{
+html+=`<div class="option ${withAnswers && i===q.answer ? "correct" : ""}">${op}</div>`;
+});
+if(withAnswers){
+html+=`<div class="solution"><b>Resolução:</b><br><br>${q.solution.replace(/\n/g,"<br>")}</div>`;
+}else{
+html+=`<div class="space"></div>`;
+}
+html+=`</div>`;
+});
+html+=`</body></html>`;
+win.document.write(html);
+win.document.close();
+win.focus();
+setTimeout(()=>{win.print()},500);
+}
+
+function printStudent(){basePrint("Ponto de Equilíbrio — PDF Sem Resposta",false)}
+function printTeacher(){basePrint("Ponto de Equilíbrio — PDF Com Gabarito e Resolução",true)}
+
+renderQuestion();
+updateScore();
+</script>
+
+</body>
+</html>
